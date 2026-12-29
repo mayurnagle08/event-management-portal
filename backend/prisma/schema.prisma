@@ -1,0 +1,68 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  email        String    @unique
+  passwordHash String
+  role         String    @default("ADMIN")
+  sessions     Session[]
+  events       Event[]
+  createdAt    DateTime  @default(now())
+}
+
+model Session {
+  id        String   @id @default(uuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent String?
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+}
+
+model Category {
+  id        String     @id @default(uuid())
+  name      String
+  parentId  String?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children  Category[] @relation("CategoryTree")
+  events    Event[]
+  createdAt DateTime   @default(now())
+  @@unique([name, parentId])
+}
+
+model Event {
+  id          String       @id @default(uuid())
+  title       String
+  description String?
+  publishAt   DateTime
+  deletedAt   DateTime?
+  categoryId  String
+  category    Category     @relation(fields: [categoryId], references: [id])
+  createdById String
+  createdBy   User         @relation(fields: [createdById], references: [id])
+  media       EventMedia[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  @@index([publishAt, deletedAt])
+  @@index([categoryId])
+}
+
+model EventMedia {
+  id        String   @id @default(uuid())
+  url       String
+  filename  String
+  mimeType  String
+  size      Int
+  eventId   String
+  event     Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+}
